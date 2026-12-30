@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>畢業紀念冊 — 珍藏回憶</title>
+  <!-- 載入復古襯線字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;1,500&display=swap" rel="stylesheet" />
+  <!-- 載入 PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --bg-paper: #f4efe6;
+      --bg-card: #faf7f2;
+      --ink-dark: #3b3228;
+      --ink-muted: #7a6b58;
+      --accent-sepia: #8c6d46;
+      --accent-gold: #c2a370;
+      --border-vintage: #d8ccb8;
+      --shadow-soft: 0 12px 32px rgba(59, 50, 40, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Serif TC", "Georgia", serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      /* 細微的復古紙張點狀紋理 */
+      background-image: radial-gradient(rgba(140, 109, 70, 0.08) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* 頂部復古標題列 */
+    header {
+      text-align: center;
+      padding: 28px 20px 16px;
+      border-bottom: 1px solid var(--border-vintage);
+      background: linear-gradient(to bottom, #f9f5ee, var(--bg-paper));
+    }
+
+    header .subtitle {
+      font-family: "Playfair Display", serif;
+      font-style: italic;
+      font-size: 0.9rem;
+      letter-spacing: 0.18em;
+      color: var(--accent-sepia);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--ink-dark);
+    }
+
+    /* 主要閱讀區 */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 36px;
+      gap: 20px;
+    }
+
+    /* 控制工具列 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-vintage);
+      border-radius: 999px;
+      padding: 8px 18px;
+      box-shadow: 0 4px 14px rgba(59, 50, 40, 0.06);
+    }
+
+    .btn {
+      font-family: "Noto Serif TC", serif;
+      font-size: 0.92rem;
+      color: var(--ink-dark);
+      background-color: transparent;
+      border: 1px solid var(--border-vintage);
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--accent-sepia);
+      color: #fffdf9;
+      border-color: var(--accent-sepia);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--ink-dark);
+      color: #faf7f2;
+      border-color: var(--ink-dark);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-sepia);
+      border-color: var(--accent-sepia);
+    }
+
+    .page-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+      padding: 0 6px;
+    }
+
+    .page-input {
+      width: 48px;
+      text-align: center;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--ink-dark);
+      background: var(--bg-paper);
+      border: 1px solid var(--border-vintage);
+      border-radius: 6px;
+      padding: 3px 4px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 20px;
+      background-color: var(--border-vintage);
+      margin: 0 2px;
+    }
+
+    /* 像框 / 紀念冊外框 */
+    .book-frame {
+      position: relative;
+      background-color: #fffdf9;
+      padding: 14px;
+      border: 1px solid var(--border-vintage);
+      border-radius: 10px;
+      box-shadow: var(--shadow-soft), inset 0 0 0 4px #f4efe6;
+      max-width: 100%;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 360px;
+    }
+
+    /* 四個角落的復古照片角貼裝飾 */
+    .book-frame::before,
+    .book-frame::after {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--accent-gold);
+      pointer-events: none;
+    }
+    .book-frame::before {
+      top: 6px;
+      left: 6px;
+      border-right: none;
+      border-bottom: none;
+    }
+    .book-frame::after {
+      bottom: 6px;
+      right: 6px;
+      border-left: none;
+      border-top: none;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+      transition: opacity 0.25s ease;
+    }
+
+    .status-msg {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    .status-msg.error {
+      color: #8c3b32;
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--border-vintage);
+    }
+
+    @media (max-width: 640px) {
+      .toolbar {
+        border-radius: 16px;
+        padding: 10px 12px;
+      }
+      .divider {
+        display: none;
+      }
+      .book-frame {
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="subtitle">Memory Yearbook Archive</div>
+    <h1>畢業紀念冊</h1>
+  </header>
+
+  <main>
+    <!-- 控制列 -->
+    <div class="toolbar">
+      <button class="btn" id="prevBtn" disabled>‹ 上一頁</button>
+
+      <div class="page-info">
+        第 <input type="number" id="pageInput" class="page-input" min="1" value="1" /> / <span id="pageCount">--</span> 頁
+      </div>
+
+      <button class="btn" id="nextBtn" disabled>下一頁 ›</button>
+
+      <div class="divider"></div>
+
+      <button class="btn" id="zoomOutBtn" title="縮小">－</button>
+      <span id="zoomLabel" class="page-info">100%</span>
+      <button class="btn" id="zoomInBtn" title="放大">＋</button>
+
+      <div class="divider"></div>
+
+      <a class="btn btn-primary" id="downloadBtn" href="./yearbook.pdf" download>下載 PDF</a>
+    </div>
+
+    <!-- 紀念冊畫布容器 -->
+    <div class="book-frame" id="bookFrame">
+      <div class="status-msg" id="statusMsg">正在翻開畢業紀念冊，請稍候…</div>
+      <canvas id="pdfCanvas" style="display: none;"></canvas>
+    </div>
+  </main>
+
+  <footer>
+    可使用鍵盤左右方向鍵 ← → 翻頁・珍藏每一段閃閃發光的青春
+  </footer>
+
+  <script>
+    // ======= 設定區 =======
+    // 請將你的 PDF 檔名改為 yearbook.pdf，或在此修改路徑
+    const PDF_URL = './yearbook.pdf';
+    // =====================
+
+    // 設定 PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    let pdfDoc = null;
+    let pageNum = 1;
+    let pageRendering = false;
+    let pageNumPending = null;
+    let scale = 1.2; // 預設縮放比例
+
+    const canvas = document.getElementById('pdfCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusMsg = document.getElementById('statusMsg');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const pageInput = document.getElementById('pageInput');
+    const pageCountEl = document.getElementById('pageCount');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomLabel = document.getElementById('zoomLabel');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    downloadBtn.href = PDF_URL;
+
+    function updateControls() {
+      if (!pdfDoc) return;
+      pageInput.value = pageNum;
+      prevBtn.disabled = pageNum <= 1;
+      nextBtn.disabled = pageNum >= pdfDoc.numPages;
+      zoomLabel.textContent = `${Math.round((scale / 1.2) * 100)}%`;
+    }
+
+    function renderPage(num) {
+      pageRendering = true;
+      canvas.style.opacity = '0.6';
+
+      pdfDoc.getPage(num).then((page) => {
+        const viewport = page.getViewport({ scale });
+        // 支援高解析度螢幕 (Retina)
+        const outputScale = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(viewport.width * outputScale);
+        canvas.height = Math.floor(viewport.height * outputScale);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        const transform = outputScale !== 1
+          ? [outputScale, 0, 0, outputScale, 0, 0]
+          : null;
+
+        const renderContext = {
+          canvasContext: ctx,
+          transform: transform,
+          viewport: viewport
+        };
+
+        const renderTask = page.render(renderContext);
+        renderTask.promise.then(() => {
+          pageRendering = false;
+          canvas.style.opacity = '1';
+          if (pageNumPending !== null) {
+            renderPage(pageNumPending);
+            pageNumPending = null;
+          }
+        });
+      });
+
+      updateControls();
+    }
+
+    function queueRenderPage(num) {
+      if (pageRendering) {
+        pageNumPending = num;
+      } else {
+        renderPage(num);
+      }
+    }
+
+    // 載入 PDF
+    pdfjsLib.getDocument(PDF_URL).promise
+      .then((pdfDoc_) => {
+        pdfDoc = pdfDoc_;
+        pageCountEl.textContent = pdfDoc.numPages;
+        pageInput.max = pdfDoc.numPages;
+        statusMsg.style.display = 'none';
+        canvas.style.display = 'block';
+        renderPage(pageNum);
+      })
+      .catch((err) => {
+        console.error('PDF 載入失敗:', err);
+        statusMsg.classList.add('error');
+        statusMsg.innerHTML =
+          `找不到畢業紀念冊檔案（<code>${PDF_URL}</code>）。<br>` +
+          `請確認 PDF 檔案已上傳至 GitHub 同一資料夾，且檔名大小寫完全一致。`;
+      });
+
+    // 上一頁 / 下一頁
+    prevBtn.addEventListener('click', () => {
+      if (pageNum <= 1) return;
+      pageNum--;
+      queueRenderPage(pageNum);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (!pdfDoc || pageNum >= pdfDoc.numPages) return;
+      pageNum++;
+      queueRenderPage(pageNum);
+    });
+
+    // 直接輸入頁碼
+    pageInput.addEventListener('change', () => {
+      if (!pdfDoc) return;
+      let desired = parseInt(pageInput.value, 10);
+      if (isNaN(desired) || desired < 1) desired = 1;
+      if (desired > pdfDoc.numPages) desired = pdfDoc.numPages;
+      pageNum = desired;
+      queueRenderPage(pageNum);
+    });
+
+    // 縮放控制
+    zoomInBtn.addEventListener('click', () => {
+      if (!pdfDoc || scale >= 2.4) return;
+      scale = +(scale + 0.2).toFixed(2);
+      queueRenderPage(pageNum);
+    });
+
+    zoomOutBtn.addEventListener('click', () => {
+      if (!pdfDoc || scale <= 0.6) return;
+      scale = +(scale - 0.2).toFixed(2);
+      queueRenderPage(pageNum);
+    });
+
+    // 鍵盤左右鍵翻頁
+    document.addEventListener('keydown', (e) => {
+      if (!pdfDoc || document.activeElement === pageInput) return;
+      if (e.key === 'ArrowLeft' && pageNum > 1) {
+        pageNum--;
+        queueRenderPage(pageNum);
+      } else if (e.key === 'ArrowRight' && pageNum < pdfDoc.numPages) {
+        pageNum++;
+        queueRenderPage(pageNum);
+      }
+    });
+  </script>
+</body>
+</html>
